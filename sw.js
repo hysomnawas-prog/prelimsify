@@ -4,7 +4,7 @@
 // old, buggy version of index.html/app.js/admin.js to be served over a newer
 // deployed one. Bump CACHE_VERSION whenever you want to force clients to
 // drop old cached files.
-const CACHE_VERSION = 'prelimsify-v6';
+const CACHE_VERSION = 'prelimsify-v7';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -14,6 +14,7 @@ const PRECACHE = [
   'offline.html',
   'css/styles.css',
   'js/app.js',
+  'js/pdf-import.js',
   'js/admin.js',
   'manifest.json',
   'icons/icon-192.png',

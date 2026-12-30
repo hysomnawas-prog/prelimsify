@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Prelimsify">
-<link rel="stylesheet" href="css/styles.css?v=20261024a">
+<link rel="stylesheet" href="css/styles.css?v=20261230a">
 </head>
 <body>
 <script>
@@ -101,50 +101,17 @@ if ('serviceWorker' in navigator) {
 </div>
 
 <div class="loader-panel">
-  <button class="loader-toggle" onclick="toggleLoader()">Load a question paper ▾</button>
+    <button class="loader-toggle" onclick="toggleLoader()" aria-expanded="true" aria-controls="loaderBody"><span>Load a question paper</span><span class="loader-chevron">⌄</span></button>
   <div class="loader-body open" id="loaderBody">
-    <label for="jsonInput">Paste question JSON</label>
-    <textarea id="jsonInput" placeholder='[{"s":"Section title"},{"q":"Question text","o":{"A":"opt A","B":"opt B","C":"opt C","D":"opt D"},"a":"B"}]'></textarea>
-    <div class="loader-row">
-      <input type="file" id="fileInput" accept=".json,.hysom,.md,.txt,application/json,text/plain,text/markdown">
-      <button class="btn" onclick="loadFromTextarea()">Load JSON</button>
-    </div>
-
-    <div class="hysom-divider"><span>or use .hysom format</span></div>
-    <label for="hysomInput">Direct Question Set (.hysom format)</label>
-    <textarea id="hysomInput" class="hysom-input" placeholder="Q1.
-
-With reference to the Second Urbanisation in the Indian subcontinent, consider the following statements:
-
-1. The emergence of urban centres was associated with the expansion of craft production.
-2. The use of punch-marked coins is associated with this period.
-3. The emergence of cities was confined exclusively to the Gangetic plains.
-
-Which of the statements given above is/are correct?
-
-**A. 1 and 2 only**
-B. 2 only
-C. 1 and 3 only
-D. 1, 2 and 3
-
-**Correct Answer: A. 1 and 2 only**"></textarea>
-    <div class="loader-row">
-      <button class="btn" onclick="loadHysomFromTextarea()">Load .hysom Format</button>
-      <span class="loader-hint">Use Q1. or 100. style headings; options may be A./B./C./D. or (a)/(b)/(c)/(d), followed by <code>Answer: (d)</code> or <code>Correct Answer: A. ...</code>, then an optional <code>Explanation: ...</code>. <code>## SECTION ...</code> headings become section dividers.</span>
-    </div>
-    <div class="loader-row">
-      <label style="font-weight:400;">Time limit (minutes):</label>
-      <input type="number" id="timeLimitInput" value="120" min="1" style="width:70px; font-family:var(--sans); font-size:12px; padding:4px;">
-      <label style="font-weight:400;">Marks: +<input type="number" id="markCorrectInput" value="2" step="0.01" style="width:55px; font-family:var(--sans); font-size:12px; padding:4px;"> correct /</label>
-      <input type="number" id="markWrongInput" value="-0.66" step="0.01" style="width:60px; font-family:var(--sans); font-size:12px; padding:4px;">
-      <label style="font-weight:400;">incorrect</label>
-    </div>
-    <div class="loader-row">
-      <label style="font-weight:400;">Pass mark:</label>
-      <input type="number" id="passMarkInput" value="120" style="width:70px; font-family:var(--sans); font-size:12px; padding:4px;">
-    </div>
-    <div class="loader-msg" id="loaderMsg"></div>
-    <button type="button" class="save-paper-btn" id="savePaperBtn">Save Current Question Set</button>
+    <div class="loader-intro"><p>Bring your questions in. Turn any question paper into an interactive practice test.</p></div>
+    <label class="pdf-dropzone" for="fileInput" id="pdfDropzone"><span class="upload-icon">↑</span><strong>Drop your PDF here</strong><span class="upload-sub">PDF is best. HYSOM, JSON, TXT and Markdown also work.</span><span class="browse-files">Browse files</span><input type="file" id="fileInput" accept=".pdf,.json,.hysom,.md,.txt,application/pdf,application/json,text/plain,text/markdown"></label>
+    <div class="loader-file-status" id="loaderFileStatus" aria-live="polite">No file selected</div>
+    <progress class="import-progress" id="importProgress" max="100" value="0" hidden></progress>
+    <button class="btn secondary copy-prompt" type="button" onclick="copyHysomPrompt()">Copy HYSOM Prompt</button>
+    <details class="loader-advanced"><summary>Paste a HYSOM question set <span>For non-PDF question sets</span></summary><textarea id="hysomInput" class="hysom-input" placeholder="Paste your HYSOM question set here…"></textarea><div class="loader-actions"><button class="btn" onclick="loadHysomFromTextarea()">Load question set</button></div></details>
+    <details class="loader-advanced"><summary>Advanced JSON import <span>For structured question data</span></summary><textarea id="jsonInput" placeholder="Paste your question JSON here…"></textarea><button class="btn" onclick="loadFromTextarea()">Load JSON</button></details>
+    <div class="loader-settings"><div class="loader-settings-title"><strong>Test settings</strong><span>Before you begin</span></div><div class="loader-settings-grid"><label>Time limit <span><input type="number" id="timeLimitInput" value="120" min="1"> min</span></label><label>Correct <span>+<input type="number" id="markCorrectInput" value="2" step="0.01"></span></label><label>Incorrect <span><input type="number" id="markWrongInput" value="-0.66" step="0.01"></span></label><label>Pass mark <span><input type="number" id="passMarkInput" value="120"></span></label></div></div>
+    <div class="loader-msg" id="loaderMsg" aria-live="polite"></div><button type="button" class="save-paper-btn" id="savePaperBtn">Save current question set</button>
   </div>
 </div>
 
@@ -230,7 +197,10 @@ D. 1, 2 and 3
 </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/app.js?v=20261024a"></script>
+<script src="js/app.js?v=20261230a"></script>
+<script src="js/pdf-import.js?v=20261230a"></script>
 </body>
 </html>

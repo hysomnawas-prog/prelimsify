@@ -1130,7 +1130,7 @@ function setMocktestsPanelVisibility(show){
 }
 
 function toggleLoader(){
-  document.getElementById('loaderBody').classList.toggle('open');
+  const body=document.getElementById('loaderBody'); body.classList.toggle('open'); const b=document.querySelector('.loader-toggle'); if(b)b.setAttribute('aria-expanded',body.classList.contains('open')?'true':'false');
 }
 
 function setLoaderMsg(text, ok){
@@ -1161,24 +1161,43 @@ function showAppToast(text, ok){
   appToastTimer = setTimeout(() => { toast.className = 'app-toast ' + (ok ? 'ok' : 'err'); }, 3200);
 }
 
-document.getElementById('fileInput').addEventListener('change', function(e){
+document.getElementById('fileInput').addEventListener('change', async function(e){
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev){
-    const text = String(ev.target.result || '');
-    const lname = file.name.toLowerCase();
+  const status = document.getElementById('loaderFileStatus');
+  if (status) status.textContent = `${file.name} (${file.size < 1048576 ? Math.ceil(file.size/1024)+' KB' : (file.size/1048576).toFixed(1)+' MB'})`;
+  const lname = file.name.toLowerCase();
+  try {
+    if (lname.endsWith('.pdf')) {
+      await importPdfFile(file);
+      e.target.value = '';
+      return;
+    }
+    const text = await file.text();
     const looksJson = lname.endsWith('.json') || /^\s*[\[{]/.test(text);
-    if (!looksJson){
+    if (!looksJson) {
       document.getElementById('hysomInput').value = text;
-      setLoaderMsg('Question file loaded — click "Load .hysom Format" to apply.', true);
+      const hysom = document.querySelector('.loader-advanced'); if (hysom) hysom.open = true;
+      setLoaderMsg('Question set ready — review it, then choose Load question set.', true);
     } else {
       document.getElementById('jsonInput').value = text;
-      setLoaderMsg('JSON file loaded — click "Load JSON" to apply.', true);
+      const details = document.querySelectorAll('.loader-advanced')[1]; if (details) details.open = true;
+      setLoaderMsg('JSON file ready — choose Load JSON to apply it.', true);
     }
-  };
-  reader.readAsText(file);
+  } catch (err) { setLoaderMsg('Could not import file: ' + err.message, false); }
 });
+
+function copyHysomPrompt(){
+  const prompt=[
+    'Convert the question paper below into Prelimsify HYSOM format. Output only the converted questions: no introduction, no code fences, no markdown.',
+    'For every question, in the original order, use exactly this structure:',
+    'Q1. <question text>\n1. <statement, if any>\n2. <statement, if any>\n<closing line, e.g. Which of the statements given above is/are correct?>\nA. <option>\nB. <option>\nC. <option>\nD. <option>\nAnswer: <A, B, C or D>\nExplanation: <explanation, only if supplied>',
+    'Rules: number headings Q1., Q2., Q3. and so on. Keep each statement on its own line with its original number. Always give four options labelled A. to D. Copy wording, symbols, quotation marks, units and special characters exactly; do not use ** or #. Do not invent, correct or shorten anything. Omit the Explanation line if none is supplied. If an answer or option is not supplied, write [ANSWER NEEDED] or [OPTION NEEDED] so I can fill it in.',
+    '[PASTE QUESTION PAPER HERE]'
+  ].join('\n\n');
+  if(navigator.clipboard && navigator.clipboard.writeText){navigator.clipboard.writeText(prompt).then(()=>setLoaderMsg('HYSOM prompt copied.',true)).catch(()=>setLoaderMsg('Clipboard permission unavailable. Copy the prompt from your notes app.',false));}
+  else setLoaderMsg('Clipboard is unavailable in this browser.',false);
+}
 
 function cleanHysomLine(line){
   return String(line || '').replace(/\*\*/g, '').replace(/^[ \t]+|[ \t]+$/g, '');
